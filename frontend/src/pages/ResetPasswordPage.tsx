@@ -11,26 +11,40 @@ export const ResetPasswordPage: React.FC = () => {
   const [token, setToken] = useState(tokenFromUrl);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
+  const errors: Record<string, string | null> = {
+    token: !token.trim() ? "Reset token is required" : null,
+    newPassword: !newPassword
+      ? "New password is required"
+      : newPassword.length < 8
+      ? "Password must be at least 8 characters long"
+      : !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)
+      ? "Password should contain at least 1 uppercase letter and 1 number"
+      : null,
+    confirmPassword: !confirmPassword
+      ? "Please confirm your new password"
+      : confirmPassword !== newPassword
+      ? "Passwords do not match"
+      : null,
+  };
+
+  const handleBlur = (field: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const hasErrors = Object.values(errors).some((err) => err !== null);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setTouched({ token: true, newPassword: true, confirmPassword: true });
     setError(null);
 
-    if (newPassword.length < 8) {
-      setError("Password must be at least 8 characters long");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-
-    if (!token.trim()) {
-      setError("Reset token is required");
+    if (hasErrors) {
+      setError("Please fix the highlighted validation errors before updating your password.");
       return;
     }
 
@@ -95,28 +109,35 @@ export const ResetPasswordPage: React.FC = () => {
             </div>
           </div>
         ) : (
-          <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+          <form className="mt-8 space-y-5" onSubmit={handleSubmit} noValidate>
             {!tokenFromUrl && (
               <div>
                 <label htmlFor="token" className="block text-sm font-medium text-slate-300 mb-1.5">
-                  Reset Token
+                  Reset Token <span className="text-rose-400">*</span>
                 </label>
                 <input
                   id="token"
                   name="token"
                   type="text"
-                  required
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
+                  onBlur={() => handleBlur("token")}
                   placeholder="Paste the reset token"
-                  className="block w-full px-3 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  className={`block w-full px-3 py-2.5 bg-slate-950/80 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm transition ${
+                    touched.token && errors.token ? "border-rose-500" : "border-slate-700/80"
+                  }`}
                 />
+                {touched.token && errors.token && (
+                  <p className="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.token}
+                  </p>
+                )}
               </div>
             )}
 
             <div>
               <label htmlFor="new-password" className="block text-sm font-medium text-slate-300 mb-1.5">
-                New Password
+                New Password <span className="text-rose-400">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
@@ -126,18 +147,29 @@ export const ResetPasswordPage: React.FC = () => {
                   id="new-password"
                   name="newPassword"
                   type="password"
-                  required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 8 characters"
-                  className="block w-full pl-10 pr-3 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  onBlur={() => handleBlur("newPassword")}
+                  placeholder="Min 8 chars, 1 uppercase, 1 number"
+                  className={`block w-full pl-10 pr-3 py-2.5 bg-slate-950/80 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm transition ${
+                    touched.newPassword && errors.newPassword
+                      ? "border-rose-500"
+                      : touched.newPassword && !errors.newPassword
+                      ? "border-emerald-500/50"
+                      : "border-slate-700/80"
+                  }`}
                 />
               </div>
+              {touched.newPassword && errors.newPassword && (
+                <p className="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.newPassword}
+                </p>
+              )}
             </div>
 
             <div>
               <label htmlFor="confirm-password" className="block text-sm font-medium text-slate-300 mb-1.5">
-                Confirm New Password
+                Confirm New Password <span className="text-rose-400">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
@@ -147,13 +179,24 @@ export const ResetPasswordPage: React.FC = () => {
                   id="confirm-password"
                   name="confirmPassword"
                   type="password"
-                  required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  onBlur={() => handleBlur("confirmPassword")}
                   placeholder="Re-enter password"
-                  className="block w-full pl-10 pr-3 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  className={`block w-full pl-10 pr-3 py-2.5 bg-slate-950/80 border rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm transition ${
+                    touched.confirmPassword && errors.confirmPassword
+                      ? "border-rose-500"
+                      : touched.confirmPassword && !errors.confirmPassword
+                      ? "border-emerald-500/50"
+                      : "border-slate-700/80"
+                  }`}
                 />
               </div>
+              {touched.confirmPassword && errors.confirmPassword && (
+                <p className="text-xs text-rose-400 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {errors.confirmPassword}
+                </p>
+              )}
             </div>
 
             <button

@@ -11,6 +11,19 @@
     <meta name="author" content="QubeLancer" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="https://qubelancer.com/" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("qubelancer_theme");
+          var theme = saved === "light" ? "light" : "dark";
+          document.documentElement.classList.remove("light", "dark");
+          document.documentElement.classList.add(theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
 
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />

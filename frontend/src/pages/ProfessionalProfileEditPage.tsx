@@ -19,6 +19,7 @@ export const ProfessionalProfileEditPage: React.FC = () => {
   const [countryCode, setCountryCode] = useState("IN");
   const [skillsString, setSkillsString] = useState("");
   const [status, setStatus] = useState<"available" | "busy" | "inactive">("available");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -42,16 +43,65 @@ export const ProfessionalProfileEditPage: React.FC = () => {
     fetchProfile();
   }, []);
 
+  const skillsArray = skillsString
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+
+  const errors: Record<string, string | null> = {
+    displayName: !displayName.trim()
+      ? "Display / firm name is required"
+      : displayName.trim().length < 2
+      ? "Display name must be at least 2 characters"
+      : displayName.trim().length > 100
+      ? "Display name cannot exceed 100 characters"
+      : null,
+    title: !title.trim()
+      ? "Professional title is required"
+      : title.trim().length < 5
+      ? "Title must be at least 5 characters"
+      : title.trim().length > 120
+      ? "Title cannot exceed 120 characters"
+      : null,
+    biography: !biography.trim()
+      ? "Executive biography is required"
+      : biography.trim().length < 20
+      ? `Biography must be at least 20 characters (${biography.trim().length}/20)`
+      : null,
+    hourlyRate:
+      hourlyRate !== "" && (Number.isNaN(Number(hourlyRate)) || Number(hourlyRate) < 0)
+        ? "Hourly rate must be a non-negative number"
+        : null,
+    skills:
+      skillsArray.length === 0
+        ? "Please enter at least one skill or expertise tag"
+        : null,
+  };
+
+  const handleBlur = (field: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const hasErrors = Object.values(errors).some((err) => err !== null);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
+    setTouched({
+      displayName: true,
+      title: true,
+      biography: true,
+      hourlyRate: true,
+      skills: true,
+    });
     setError(null);
     setSuccess(false);
 
-    const skillsArray = skillsString
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+    if (hasErrors) {
+      setError("Please fix the highlighted validation errors before saving your profile.");
+      return;
+    }
+
+    setIsSaving(true);
 
     try {
       await professionalsApi.updateMyProfile({
@@ -127,48 +177,91 @@ export const ProfessionalProfileEditPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Display / Firm Name *
+                  Display / Firm Name <span className="text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
-                  required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  onBlur={() => handleBlur("displayName")}
+                  placeholder="e.g. Arjun Mehta"
+                  className={`w-full px-3 py-2.5 bg-slate-950 border rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
+                    touched.displayName && errors.displayName
+                      ? "border-rose-500"
+                      : touched.displayName && !errors.displayName
+                      ? "border-emerald-500/50"
+                      : "border-slate-700"
+                  }`}
                 />
+                {touched.displayName && errors.displayName && (
+                  <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 shrink-0" /> {errors.displayName}
+                  </p>
+                )}
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Professional Title / Specialization *
+                  Professional Title / Specialization <span className="text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Senior Tax Consultant & Corporate Law Advisor"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  onBlur={() => handleBlur("title")}
+                  className={`w-full px-3 py-2.5 bg-slate-950 border rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
+                    touched.title && errors.title
+                      ? "border-rose-500"
+                      : touched.title && !errors.title
+                      ? "border-emerald-500/50"
+                      : "border-slate-700"
+                  }`}
                 />
+                {touched.title && errors.title && (
+                  <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 shrink-0" /> {errors.title}
+                  </p>
+                )}
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Executive Biography & Track Record *
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Executive Biography &amp; Track Record <span className="text-rose-400">*</span>
+                </label>
+                <span
+                  className={`text-[11px] ${
+                    biography.trim().length < 20 ? "text-amber-400" : "text-emerald-400"
+                  }`}
+                >
+                  {biography.trim().length} chars (min 20)
+                </span>
+              </div>
               <textarea
-                required
                 rows={5}
                 placeholder="Highlight your domain experience, key achievements, regulatory accreditations, and advisory approach..."
                 value={biography}
                 onChange={(e) => setBiography(e.target.value)}
-                className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
+                onBlur={() => handleBlur("biography")}
+                className={`w-full px-3 py-2.5 bg-slate-950 border rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed transition ${
+                  touched.biography && errors.biography
+                    ? "border-rose-500"
+                    : touched.biography && !errors.biography
+                    ? "border-emerald-500/50"
+                    : "border-slate-700"
+                }`}
               />
+              {touched.biography && errors.biography && (
+                <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3 shrink-0" /> {errors.biography}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -212,16 +305,26 @@ export const ProfessionalProfileEditPage: React.FC = () => {
                   min={0}
                   value={hourlyRate}
                   onChange={(e) => setHourlyRate(e.target.value)}
+                  onBlur={() => handleBlur("hourlyRate")}
                   placeholder="e.g. 2500"
-                  className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className={`w-full px-3 py-2.5 bg-slate-950 border rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
+                    touched.hourlyRate && errors.hourlyRate
+                      ? "border-rose-500"
+                      : "border-slate-700"
+                  }`}
                 />
+                {touched.hourlyRate && errors.hourlyRate && (
+                  <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3 shrink-0" /> {errors.hourlyRate}
+                  </p>
+                )}
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-semibold text-slate-300">
-                  Skills & Expertise Tags
+                  Skills &amp; Expertise Tags <span className="text-rose-400">*</span>
                 </label>
                 <span className="text-[11px] text-slate-500">Comma-separated</span>
               </div>
@@ -230,8 +333,20 @@ export const ProfessionalProfileEditPage: React.FC = () => {
                 placeholder="e.g. Corporate Tax, GST Filing, Financial Auditing, IFRS, Mergers & Acquisitions"
                 value={skillsString}
                 onChange={(e) => setSkillsString(e.target.value)}
-                className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                onBlur={() => handleBlur("skills")}
+                className={`w-full px-3 py-2.5 bg-slate-950 border rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition ${
+                  touched.skills && errors.skills
+                    ? "border-rose-500"
+                    : touched.skills && !errors.skills
+                    ? "border-emerald-500/50"
+                    : "border-slate-700"
+                }`}
               />
+              {touched.skills && errors.skills && (
+                <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3 shrink-0" /> {errors.skills}
+                </p>
+              )}
             </div>
 
             <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-3">
@@ -244,7 +359,7 @@ export const ProfessionalProfileEditPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer"
               >
                 {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 Save Profile Changes

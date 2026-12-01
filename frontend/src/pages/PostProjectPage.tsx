@@ -29,7 +29,7 @@ export const PostProjectPage: React.FC = () => {
   const [description, setDescription] = useState("");
   const [budgetMin, setBudgetMin] = useState<number | string>("");
   const [budgetMax, setBudgetMax] = useState<number | string>(500);
-  const [deadlineDays, setDeadlineDays] = useState<number>(30);
+  const [deadlineDays, setDeadlineDays] = useState<number | string>(30);
   const [suggestedSkills, setSuggestedSkills] = useState<string[]>([]);
 
   // Touched & validation states
@@ -85,9 +85,9 @@ export const PostProjectPage: React.FC = () => {
         ? "Maximum budget must be at least $25 USD"
         : null,
     deadlineDays:
-      !deadlineDays || deadlineDays < 1
+      deadlineDays === "" || Number(deadlineDays) < 1
         ? "Deadline must be at least 1 day"
-        : deadlineDays > 365
+        : Number(deadlineDays) > 365
         ? "Deadline cannot exceed 365 days (1 year)"
         : null,
   };
@@ -220,7 +220,7 @@ export const PostProjectPage: React.FC = () => {
     }
 
     const calculatedDeadline = new Date(
-      Date.now() + deadlineDays * 24 * 60 * 60 * 1000
+      Date.now() + Number(deadlineDays) * 24 * 60 * 60 * 1000
     ).toISOString();
 
     setIsSubmitting(true);
@@ -552,7 +552,7 @@ export const PostProjectPage: React.FC = () => {
                   min={1}
                   max={365}
                   value={deadlineDays}
-                  onChange={(e) => setDeadlineDays(Number(e.target.value))}
+                  onChange={(e) => setDeadlineDays(e.target.value)}
                   onBlur={() => handleBlur("deadlineDays")}
                   className={`w-full pl-9 pr-3.5 py-2.5 bg-slate-950 border rounded-xl text-white text-sm focus:outline-none transition ${
                     touched.deadlineDays && errors.deadlineDays
