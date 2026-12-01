@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /contracts/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /reset-password
+
+Sitemap: https://qubelancer.com/sitemap.xml
