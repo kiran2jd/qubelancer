@@ -1,11 +1,12 @@
-import React from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { useEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { HomePage } from "../pages/HomePage";
 import { CategoriesPage } from "../pages/CategoriesPage";
 import { HowItWorksPage } from "../pages/HowItWorksPage";
 import { AboutPage } from "../pages/AboutPage";
+import { TrustSecurityPage, TermsOfServicePage, PrivacyPolicyPage } from "../pages/LegalTrustPages";
 import { LoginPage } from "../pages/LoginPage";
 import { RegisterPage } from "../pages/RegisterPage";
 import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
@@ -28,9 +29,18 @@ import { FuturisticBackground } from "../components/FuturisticBackground";
 import { AiAssistantModal } from "../components/AiAssistantModal";
 import { SeoManager } from "../components/SeoManager";
 
+const ScrollToTopOnRoute: React.FC = () => {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [pathname, search]);
+  return null;
+};
+
 export const AppRouter: React.FC = () => {
   return (
     <BrowserRouter>
+      <ScrollToTopOnRoute />
       <SeoManager />
       <div className="flex flex-col min-h-screen relative text-slate-100">
         <FuturisticBackground />
@@ -43,6 +53,9 @@ export const AppRouter: React.FC = () => {
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/about" element={<AboutPage />} />
+            <Route path="/trust-security" element={<TrustSecurityPage />} />
+            <Route path="/terms" element={<TermsOfServicePage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />

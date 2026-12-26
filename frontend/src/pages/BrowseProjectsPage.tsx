@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { projectsApi } from "../api/marketplace";
 import { api } from "../api/client";
@@ -18,13 +18,34 @@ import {
 
 export const BrowseProjectsPage: React.FC = () => {
   const { user } = useAuth();
-  const [search, setSearch] = useState("");
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") || "";
+  const urlCategory = searchParams.get("category") || "";
+
+  const [search, setSearch] = useState(urlSearch);
   const [categoryId, setCategoryId] = useState("");
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: () => api.getCategories(),
   });
+
+  useEffect(() => {
+    setSearch(urlSearch);
+  }, [urlSearch]);
+
+  useEffect(() => {
+    if (!urlCategory) {
+      setCategoryId("");
+      return;
+    }
+    const matched = categories.find(
+      (c) => c.id === urlCategory || c.slug === urlCategory
+    );
+    if (matched) {
+      setCategoryId(matched.id);
+    }
+  }, [urlCategory, categories]);
 
   const {
     data: projects = [],

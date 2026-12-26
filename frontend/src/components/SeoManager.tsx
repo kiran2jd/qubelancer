@@ -40,6 +40,21 @@ const ROUTE_SEO: Record<string, RouteSeoMeta> = {
     description:
       "Learn about QubeLancer's credential verification, regulated services governance, and transparent fiat milestone settlement.",
   },
+  "/trust-security": {
+    title: "Trust & Security — Razorpay Escrow & Verified Credentials | QubeLancer",
+    description:
+      "Explore QubeLancer credential verification, Argon2id/MFA security, double-entry ledger auditing, and Razorpay milestone escrow.",
+  },
+  "/terms": {
+    title: "Terms of Service | QubeLancer",
+    description:
+      "Read QubeLancer terms of service governing client briefs, regulated services compliance, milestone escrow, and platform fees.",
+  },
+  "/privacy": {
+    title: "Privacy Policy | QubeLancer",
+    description:
+      "Read how QubeLancer protects user account data, credential documents, and payment privacy.",
+  },
   "/login": {
     title: "Sign In | QubeLancer",
     description: "Sign in to your QubeLancer client or professional account.",

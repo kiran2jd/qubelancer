@@ -13,6 +13,7 @@ import {
   FolderPlus,
 } from "lucide-react";
 import { aiApi, GeneratedJobPost, AiChatMessage } from "../api/ai";
+import { api } from "../api/client";
 import { projectsApi } from "../api/marketplace";
 import { useAuth } from "../context/AuthContext";
 
@@ -131,9 +132,28 @@ export const AiAssistantModal: React.FC = () => {
         Date.now() + (generatedDraft.deadline_days || 30) * 24 * 60 * 60 * 1000
       ).toISOString();
 
+      // Ensure valid category UUID from live categories when publishing directly
+      let resolvedCategoryId = generatedDraft.category_id || "";
+      try {
+        const categories = await api.getCategories();
+        if (categories.length > 0) {
+          const exactId = categories.find((c) => c.id === resolvedCategoryId);
+          if (!exactId) {
+            const matched = categories.find(
+              (c) =>
+                c.name.toLowerCase().includes(generatedDraft.category_name.toLowerCase()) ||
+                generatedDraft.category_name.toLowerCase().includes(c.name.toLowerCase())
+            );
+            resolvedCategoryId = matched ? matched.id : categories[0].id;
+          }
+        }
+      } catch {
+        // Ignore if categories fetch fails; API client handles fallback
+      }
+
       const created = await projectsApi.create({
         title: generatedDraft.title,
-        category_id: generatedDraft.category_id || "",
+        category_id: resolvedCategoryId,
         description: generatedDraft.description,
         budget_min: generatedDraft.budget_min,
         budget_max: generatedDraft.budget_max,
@@ -289,7 +309,7 @@ export const AiAssistantModal: React.FC = () => {
                         }`}
                         title={isListening ? "Listening... click to stop" : "Click to speak requirement"}
                       >
-                        {isListening ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+                        {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                       </button>
                     </div>
 

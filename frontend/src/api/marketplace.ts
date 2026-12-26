@@ -234,7 +234,7 @@ export const contractsApi = {
     try {
       return await apiFetch<Contract>(`/contracts/${contractId}/milestones/${milestoneId}/submit`, {
         method: "POST",
-        body: JSON.stringify({ notes }),
+        body: JSON.stringify({ deliverable_notes: notes }),
       });
     } catch {
       const all = getLocalContracts();
@@ -256,6 +256,7 @@ export const contractsApi = {
     try {
       return await apiFetch<Contract>(`/contracts/${contractId}/milestones/${milestoneId}/approve`, {
         method: "POST",
+        body: JSON.stringify({ confirmed: true }),
       });
     } catch {
       const all = getLocalContracts();

@@ -248,22 +248,27 @@ async def approve_milestone_deliverable(
     milestone.status = "approved"
     milestone.approved_at = now
 
-    # Post Double-Entry Ledger entries for release of funds and platform commission
+    # Post Double-Entry Ledger entries in settlement currency matching Payment if present
     fee_pct = Decimal(str(settings.PLATFORM_FEE_PERCENTAGE))
-    platform_fee = round((milestone.amount * fee_pct) / Decimal("100"), 2)
-
     payment_stmt = select(Payment).where(Payment.milestone_id == milestone.id)
     payment = await db.scalar(payment_stmt)
-    payment_id = payment.id if payment else None
     if payment:
+        payment_id = payment.id
+        release_amount = payment.amount
         platform_fee = payment.platform_fee
+        release_currency = payment.currency_code
+    else:
+        payment_id = None
+        release_amount = milestone.amount
+        platform_fee = round((milestone.amount * fee_pct) / Decimal("100"), 2)
+        release_currency = milestone.currency_code
 
     await ledger_service.record_milestone_released(
         db=db,
         payment_id=payment_id,
-        amount=milestone.amount,
+        amount=release_amount,
         platform_fee=platform_fee,
-        currency_code=milestone.currency_code,
+        currency_code=release_currency,
         description=f"Milestone approved: '{milestone.title}'",
     )
 

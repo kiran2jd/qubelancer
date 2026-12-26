@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { paymentsApi } from "../api/payments";
+import { useAuth } from "../context/AuthContext";
 import { Payment, PaymentOrder } from "../types";
 import {
   X,
@@ -10,6 +11,38 @@ import {
   CheckCircle2,
   Lock,
 } from "lucide-react";
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, cb: (resp: unknown) => void) => void;
+    };
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true), { once: true });
+      existing.addEventListener("error", () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 interface RazorpayCheckoutModalProps {
   isOpen: boolean;
@@ -30,6 +63,7 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
   currencyCode = "INR",
   onSuccess,
 }) => {
+  const { user } = useAuth();
   const [order, setOrder] = useState<PaymentOrder | null>(null);
   const [isLoadingOrder, setIsLoadingOrder] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -56,12 +90,81 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSimulatePayment = async () => {
+  const isLiveKeyConfigured =
+    !!order?.key_id &&
+    order.key_id.startsWith("rzp_") &&
+    !order.key_id.includes("placeholder");
+
+  const handleCheckout = async () => {
     if (!order) return;
     setIsProcessing(true);
     setError(null);
 
     try {
+      if (isLiveKeyConfigured) {
+        const sdkLoaded = await loadRazorpayCheckoutScript();
+        if (!sdkLoaded || !window.Razorpay) {
+          throw new Error("Could not load Razorpay Checkout SDK. Please check your connection and try again.");
+        }
+
+        const rzp = new window.Razorpay({
+          key: order.key_id,
+          amount: Math.round(Number(order.amount) * 100),
+          currency: (order.currency || "INR").toUpperCase(),
+          name: "QubeLancer Escrow",
+          description: `Milestone: ${milestoneTitle}`,
+          order_id: order.order_id,
+          prefill: {
+            name: user ? `${user.first_name} ${user.last_name}`.trim() : "",
+            email: user?.email || "",
+          },
+          theme: {
+            color: "#4f46e5",
+          },
+          modal: {
+            ondismiss: () => {
+              setIsProcessing(false);
+            },
+          },
+          handler: async (rzpResponse: {
+            razorpay_payment_id: string;
+            razorpay_order_id: string;
+            razorpay_signature: string;
+          }) => {
+            try {
+              const verified = await paymentsApi.verifyPayment({
+                payment_id: order.payment_id,
+                razorpay_order_id: rzpResponse.razorpay_order_id,
+                razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                razorpay_signature: rzpResponse.razorpay_signature,
+              });
+              onSuccess(verified);
+              onClose();
+            } catch (verifyErr: unknown) {
+              setError(verifyErr instanceof Error ? verifyErr.message : "Payment signature verification failed");
+            } finally {
+              setIsProcessing(false);
+            }
+          },
+        });
+
+        rzp.on("payment.failed", (failedResp: unknown) => {
+          const desc =
+            typeof failedResp === "object" &&
+            failedResp !== null &&
+            "error" in failedResp &&
+            typeof (failedResp as { error?: { description?: string } }).error?.description === "string"
+              ? (failedResp as { error: { description: string } }).error.description
+              : "Payment could not be completed. Please try another method.";
+          setError(desc);
+          setIsProcessing(false);
+        });
+
+        rzp.open();
+        return;
+      }
+
+      // Sandbox fallback when placeholder keys are active
       const simulatedPaymentId = `pay_${order.payment_id.slice(0, 10)}`;
       const verified = await paymentsApi.verifyPayment({
         payment_id: order.payment_id,
@@ -72,9 +175,9 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
 
       onSuccess(verified);
       onClose();
+      setIsProcessing(false);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Payment verification failed");
-    } finally {
       setIsProcessing(false);
     }
   };
@@ -202,10 +305,16 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
               </p>
             </div>
 
-            {/* Security Indicator */}
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-              <Lock className="w-3 h-3 text-emerald-400" />
-              <span>Sovereign Fiat Gateway • Razorpay Authorized</span>
+            {/* Mode & Security Indicator */}
+            <div className="flex flex-col items-center justify-center gap-1 text-[11px] text-slate-500">
+              <div className="flex items-center gap-1.5">
+                <Lock className="w-3 h-3 text-emerald-400" />
+                <span>
+                  {isLiveKeyConfigured
+                    ? "Razorpay Secure Checkout • UPI, Cards & Netbanking"
+                    : "Sandbox Test Mode · Add Razorpay keys on server for live popup"}
+                </span>
+              </div>
             </div>
 
             <div className="pt-2 flex items-center justify-end gap-3">
@@ -219,14 +328,14 @@ export const RazorpayCheckoutModal: React.FC<RazorpayCheckoutModalProps> = ({
 
               <button
                 type="button"
-                onClick={handleSimulatePayment}
+                onClick={handleCheckout}
                 disabled={isProcessing || !order}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-lg shadow-indigo-600/30 transition-all disabled:opacity-50 cursor-pointer"
               >
                 {isProcessing ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Verifying Payment...
+                    {isLiveKeyConfigured ? "Opening Razorpay..." : "Verifying Payment..."}
                   </>
                 ) : (
                   <>

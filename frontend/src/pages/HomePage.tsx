@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import { ComingSoonBanner } from "../components/ComingSoonBanner";
 import { ShowcaseCarousel } from "../components/ShowcaseCarousel";
 
 export const HomePage: React.FC = () => {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
   const { data: categories = [], isLoading, error } = useQuery({
@@ -61,21 +62,34 @@ export const HomePage: React.FC = () => {
                   placeholder="Search 15 categories, skills, or specialized services..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      navigate(
+                        searchQuery.trim()
+                          ? `/categories?search=${encodeURIComponent(searchQuery.trim())}`
+                          : "/categories"
+                      );
+                    }
+                  }}
                   className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
                 />
               </div>
               <Link
-                to="/categories"
+                to={
+                  searchQuery.trim()
+                    ? `/categories?search=${encodeURIComponent(searchQuery.trim())}`
+                    : "/categories"
+                }
                 className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition shrink-0 text-center"
               >
                 Search
               </Link>
             </div>
-            <div className="flex items-center justify-center gap-6 mt-4 text-xs text-slate-500">
+            <div className="flex items-center justify-center gap-6 mt-4 text-xs text-slate-500 flex-wrap">
               <span>Popular:</span>
-              <span className="text-slate-400 hover:text-indigo-400 cursor-pointer" onClick={() => setSearchQuery("AI")}>AI & Automation</span>
-              <span className="text-slate-400 hover:text-indigo-400 cursor-pointer" onClick={() => setSearchQuery("Legal")}>Legal Services</span>
-              <span className="text-slate-400 hover:text-indigo-400 cursor-pointer" onClick={() => setSearchQuery("Web3")}>Web3 Developers</span>
+              <Link to="/categories?category=ai-automation" className="text-slate-400 hover:text-indigo-400 cursor-pointer">AI &amp; Automation</Link>
+              <Link to="/categories?category=legal-services" className="text-slate-400 hover:text-indigo-400 cursor-pointer">Legal Services</Link>
+              <Link to="/categories?category=web3-blockchain-developers" className="text-slate-400 hover:text-indigo-400 cursor-pointer">Web3 Developers</Link>
             </div>
           </div>
 
@@ -172,8 +186,9 @@ export const HomePage: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredCategories.map((category) => (
-              <div
+              <Link
                 key={category.id}
+                to={`/categories?category=${encodeURIComponent(category.slug)}`}
                 className="group relative rounded-2xl bg-slate-900/50 hover:bg-slate-900/90 border border-slate-800 hover:border-indigo-500/40 p-6 transition-all duration-200 hover:-translate-y-1 shadow-lg hover:shadow-indigo-500/5 flex flex-col justify-between"
               >
                 <div>
@@ -202,7 +217,7 @@ export const HomePage: React.FC = () => {
                   <span>Explore Specialists</span>
                   <ArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

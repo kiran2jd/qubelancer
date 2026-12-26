@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { professionalsApi } from "../api/professionals";
 import { formatAmount } from "../utils/currency";
@@ -15,9 +15,16 @@ import {
 } from "lucide-react";
 
 export const FindProfessionalsPage: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams] = useSearchParams();
+  const urlQuery = searchParams.get("query") || "";
+
+  const [searchQuery, setSearchQuery] = useState(urlQuery);
   const [countryFilter, setCountryFilter] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+
+  useEffect(() => {
+    setSearchQuery(urlQuery);
+  }, [urlQuery]);
 
   const {
     data: professionals = [],

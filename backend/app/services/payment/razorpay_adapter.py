@@ -33,8 +33,8 @@ class RazorpayGateway(PaymentGateway):
         """
         amount_paise = int(amount * 100)
 
-        # In dev/mock mode or placeholder keys
-        if "placeholder" in self.key_id or settings.ENVIRONMENT == "development":
+        # In dev/mock mode with placeholder keys
+        if "placeholder" in self.key_id or not self.key_id.startswith("rzp_"):
             order_id = f"order_{uuid.uuid4().hex[:14]}"
             return {
                 "id": order_id,
@@ -109,7 +109,7 @@ class RazorpayGateway(PaymentGateway):
         """Issues refund via Razorpay Refunds API."""
         amount_paise = int(amount * 100)
 
-        if "placeholder" in self.key_id or settings.ENVIRONMENT == "development":
+        if "placeholder" in self.key_id or not self.key_id.startswith("rzp_"):
             return {
                 "id": f"rfnd_{uuid.uuid4().hex[:14]}",
                 "entity": "refund",

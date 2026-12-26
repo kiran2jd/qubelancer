@@ -238,14 +238,20 @@ export const ProjectDetailPage: React.FC = () => {
                   >
                     <div className="space-y-3 flex-1">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+                        <Link
+                          to={`/professionals/${prop.professional_id}`}
+                          className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm hover:opacity-90 transition"
+                        >
                           {prop.professional_name ? prop.professional_name.charAt(0).toUpperCase() : "P"}
-                        </div>
+                        </Link>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-white">
+                            <Link
+                              to={`/professionals/${prop.professional_id}`}
+                              className="text-sm font-bold text-white hover:text-indigo-400 transition-colors"
+                            >
                               {prop.professional_name || "Independent Professional"}
-                            </h4>
+                            </Link>
                             {prop.is_verified && (
                               <span className="p-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                                 <ShieldCheck className="w-3.5 h-3.5" />

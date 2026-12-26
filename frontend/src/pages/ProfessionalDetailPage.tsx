@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { professionalsApi } from "../api/professionals";
 import { ProfessionalProfile, ServiceItem } from "../types";
 import { formatAmount } from "../utils/currency";
+import { useAuth } from "../context/AuthContext";
 import {
   ShieldCheck,
   Star,
@@ -20,6 +21,7 @@ import {
 
 export const ProfessionalDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { isAuthenticated } = useAuth();
   const [profile, setProfile] = useState<ProfessionalProfile | null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -132,7 +134,7 @@ export const ProfessionalDetailPage: React.FC = () => {
 
           <div className="shrink-0 flex sm:flex-col gap-3">
             <Link
-              to="/categories"
+              to={isAuthenticated ? "/projects/new" : "/login"}
               className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-lg shadow-indigo-600/30 transition-all"
             >
               <FolderPlus className="w-4 h-4" />
@@ -249,12 +251,17 @@ export const ProfessionalDetailPage: React.FC = () => {
                   <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
                     <div>
                       <span className="text-[10px] text-slate-500 uppercase block">Price</span>
-                      <span className="text-base font-bold text-white">
-                        ₹ {Number(srv.base_price).toLocaleString("en-IN")}
+                      <span className="text-base font-bold text-white block">
+                        {formatAmount(srv.base_price, srv.currency_code).display}
                       </span>
+                      {formatAmount(srv.base_price, srv.currency_code).conversionNote && (
+                        <span className="text-[10px] text-amber-400 block">
+                          ~ {formatAmount(srv.base_price, srv.currency_code).conversionNote}
+                        </span>
+                      )}
                     </div>
                     <Link
-                      to="/categories"
+                      to={isAuthenticated ? "/projects/new" : "/login"}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/30 transition-all"
                     >
                       Book Service
